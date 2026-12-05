@@ -101,6 +101,10 @@ public:
     virtual gp_Dir getDirectionFromProperty(const App::PropertyLinkSub& dirProp) const;
 
     const std::list<gp_Trsf> calculateTransformations();
+    std::list<gp_Trsf> calculateTransformations(
+        const gp_Vec& defaultDirection,
+        const gp_Vec& defaultDirection2
+    );
 
     void setReadWriteStatusForMode(LinearPatternDirection dir);
     void syncLengthAndOffset(LinearPatternDirection dir);
@@ -112,6 +116,9 @@ public:
     void extensionOnChanged(const App::Property* prop) override;
 
     static const char* ModeEnums[];
+
+private:
+    gp_Vec calculateOffsetVector(LinearPatternDirection dir, const gp_Vec& fallback) const;
 };
 
 }  // namespace Part

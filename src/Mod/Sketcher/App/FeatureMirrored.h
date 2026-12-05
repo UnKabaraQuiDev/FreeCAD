@@ -1,23 +1,27 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
 #pragma once
 
-#include "App/PropertyContainer.h"
 #include "FeatureTransformed.h"
-#include "opencascade/gp_Trsf.hxx"
 
 namespace Sketcher
 {
 
-class Mirrored : public Transformed
+class SketcherExport Mirrored: public Transformed
 {
-    typedef Transformed inherited;
+    using inherited = Transformed;
     PROPERTY_HEADER_WITH_OVERRIDE(Sketcher::Mirrored);
+
 public:
     Mirrored();
 
     App::PropertyLinkSub MirrorPlane;
+    App::PropertyBool IncludeOriginal;
 
     short mustExecute() const override;
-    std::list<gp_Trsf> getTransformations() const override;
+
+protected:
+    std::list<gp_Trsf> getTransformations() override;
 };
 
 }  // namespace Sketcher

@@ -84,6 +84,13 @@ SET(Features_SRCS
     PythonConverter.h
     Feature.h
     Feature.cpp
+    Feature.h
+    FeatureCircularPattern.cpp
+    FeatureCircularPattern.h
+    FeaturePathPattern.cpp
+    FeaturePathPattern.h
+    FeaturePointPattern.cpp
+    FeaturePointPattern.h
     FeatureTransformed.cpp
     FeatureTransformed.h
     FeatureLinearPattern.cpp

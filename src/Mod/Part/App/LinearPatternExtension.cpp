@@ -311,6 +311,14 @@ void LinearPatternExtension::setReadWriteStatusForMode(LinearPatternDirection di
 
 gp_Vec LinearPatternExtension::calculateOffsetVector(LinearPatternDirection dir) const
 {
+    return calculateOffsetVector(dir, gp_Vec());
+}
+
+gp_Vec LinearPatternExtension::calculateOffsetVector(
+    LinearPatternDirection dir,
+    const gp_Vec& fallback
+) const
+{
     bool firstDir = dir == LinearPatternDirection::First;
     const auto& occurrencesProp = firstDir ? Occurrences : Occurrences2;
     int occurrences = occurrencesProp.getValue();
@@ -319,7 +327,7 @@ gp_Vec LinearPatternExtension::calculateOffsetVector(LinearPatternDirection dir)
     }
 
     const auto& dirProp = firstDir ? Direction : Direction2;
-    if (!dirProp.getValue()) {
+    if (!dirProp.getValue() && fallback.SquareMagnitude() == 0.0) {
         return gp_Vec();
     }
     const auto& reversedProp = firstDir ? Reversed : Reversed2;
@@ -331,7 +339,7 @@ gp_Vec LinearPatternExtension::calculateOffsetVector(LinearPatternDirection dir)
         throw Base::ValueError("Pattern length too small");
     }
 
-    gp_Vec offset = getDirectionFromProperty(dirProp);
+    gp_Vec offset = dirProp.getValue() ? gp_Vec(getDirectionFromProperty(dirProp)) : fallback;
     if (reversedProp.getValue()) {
         offset.Reverse();
     }
@@ -588,6 +596,14 @@ void LinearPatternExtension::syncLengthAndOffset(LinearPatternDirection dir)
 
 const std::list<gp_Trsf> LinearPatternExtension::calculateTransformations()
 {
+    return calculateTransformations(gp_Vec(), gp_Vec());
+}
+
+std::list<gp_Trsf> LinearPatternExtension::calculateTransformations(
+    const gp_Vec& defaultDirection,
+    const gp_Vec& defaultDirection2
+)
+{
     int occurrences = Occurrences.getValue();
     int occurrences2 = Occurrences2.getValue();
     if (occurrences < 1 || occurrences2 < 1) {
@@ -602,10 +618,10 @@ const std::list<gp_Trsf> LinearPatternExtension::calculateTransformations()
     updateSpacings();
 
     // Calculate the base offset vector and final step positions for each direction
-    gp_Vec offset1 = calculateOffsetVector(Part::LinearPatternDirection::First);
+    gp_Vec offset1 = calculateOffsetVector(Part::LinearPatternDirection::First, defaultDirection);
     std::vector<gp_Vec> steps1 = calculateSteps(Part::LinearPatternDirection::First, offset1);
 
-    gp_Vec offset2 = calculateOffsetVector(Part::LinearPatternDirection::Second);
+    gp_Vec offset2 = calculateOffsetVector(Part::LinearPatternDirection::Second, defaultDirection2);
     std::vector<gp_Vec> steps2 = calculateSteps(Part::LinearPatternDirection::Second, offset2);
 
     // Combine the steps from both directions

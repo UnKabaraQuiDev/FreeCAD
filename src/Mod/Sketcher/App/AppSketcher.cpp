@@ -41,6 +41,9 @@
 #include "SketchPy.h"
 #include "SolverGeometryExtension.h"
 #include "Measure.h"
+#include "FeatureCircularPattern.h"
+#include "FeaturePathPattern.h"
+#include "FeaturePointPattern.h"
 #include "FeatureLinearPattern.h"
 #include "FeatureMirrored.h"
 #include "FeaturePolarPattern.h"
@@ -102,6 +105,9 @@ PyMOD_INIT_FUNC(Sketcher)
     Sketcher::SketchObjectPython::init();
     Sketcher::Feature::init();
     Sketcher::Transformed::init();
+    Sketcher::CircularPattern::init();
+    Sketcher::PathPattern::init();
+    Sketcher::PointPattern::init();
     Sketcher::LinearPattern::init();
     Sketcher::PolarPattern::init();
     Sketcher::Mirrored::init();

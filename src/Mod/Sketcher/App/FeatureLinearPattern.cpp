@@ -1,69 +1,39 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
 #include "FeatureLinearPattern.h"
 
-#include "opencascade/Precision.hxx"
-#include "opencascade/gp_Trsf.hxx"
+#include <Mod/Part/App/PatternConstants.h>
 
 using namespace Sketcher;
 
-PROPERTY_SOURCE(Sketcher::LinearPattern, Sketcher::Transformed)
+PROPERTY_SOURCE_WITH_EXTENSIONS(Sketcher::LinearPattern, Sketcher::Transformed)
 
 LinearPattern::LinearPattern()
 {
-    ADD_PROPERTY_TYPE(
-        Direction,
-        (Base::Vector3d(1.0, 0.0, 0.0)),
-        "Linear Pattern",
-        App::Prop_None,
-        "Direction of the pattern"
-    );
-    ADD_PROPERTY_TYPE(Length, (10.0), "Linear Pattern", App::Prop_None, "Total length of the pattern");
-    ADD_PROPERTY_TYPE(Occurrences, (2), "Linear Pattern", App::Prop_None, "Number of occurrences");
-
-    LinearPattern::getClassTypeId();
+    Part::LinearPatternExtension::initExtension(this);
+    Direction.setScope(App::LinkScope::Global);
+    Direction2.setScope(App::LinkScope::Global);
 }
 
-short LinearPattern::mustExecute() const
+std::list<gp_Trsf> LinearPattern::getTransformations()
 {
-    return inherited::mustExecute() || Direction.isTouched() || Length.isTouched()
-        || Occurrences.isTouched();
+    if (static_cast<long long>(Occurrences.getValue()) * Occurrences2.getValue()
+        > Part::PatternConstants::MaximumOccurrences) {
+        throw Base::ValueError("The linear pattern has too many occurrences");
+    }
+    return calculateTransformations(gp_Vec(1, 0, 0), gp_Vec(0, 1, 0));
 }
 
-std::list<gp_Trsf> LinearPattern::getTransformations() const
+gp_Dir LinearPattern::getDirectionFromProperty(const App::PropertyLinkSub& property) const
 {
-    std::list<gp_Trsf> result;
-
-    const int count = Occurrences.getValue();
-
-    if (count <= 0) {
-        return result;
+    const auto axis = getPatternAxis(property);
+    if (!axis) {
+        throw Base::ValueError("Select a linear pattern direction");
     }
+    return axis->Direction();
+}
 
-    Base::Vector3d direction = Direction.getValue();
-
-    const double length = Length.getValue();
-
-    if (direction.Length() <= Precision::Confusion()) {
-        return result;
-    }
-
-    direction.Normalize();
-
-    if (count == 1) {
-        result.emplace_back();
-        return result;
-    }
-
-    for (int i = 0; i < count; ++i) {
-        gp_Trsf transformation;
-
-        const double distance = length * static_cast<double>(i) / static_cast<double>(count - 1);
-
-        transformation.SetTranslation(
-            gp_Vec(direction.x * distance, direction.y * distance, direction.z * distance)
-        );
-
-        result.push_back(transformation);
-    }
-
-    return result;
+bool LinearPattern::isSuppressed(int index) const
+{
+    return isInstanceSuppressed(index);
 }

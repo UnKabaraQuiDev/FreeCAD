@@ -1,14 +1,14 @@
-//
-// Created by pcy113 on 10/1/26.
-//
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "FeatureMirrored.h"
 
-#include "App/Datums.h"
-// #include "Mod/PartDesign/App/DatumPlane.h"
-#include "opencascade/TopLoc_Location.hxx"
-#include "opencascade/gp_Dir.hxx"
-#include "opencascade/gp_Pnt.hxx"
+#include <Precision.hxx>
+#include <gp_Pln.hxx>
+
+#include <App/Datums.h>
+#include <App/ElementNamingUtils.h>
+#include <Mod/Part/App/Tools.h>
+#include <Mod/Part/App/Converter.h>
 
 using namespace Sketcher;
 
@@ -19,62 +19,53 @@ Mirrored::Mirrored()
     ADD_PROPERTY_TYPE(
         MirrorPlane,
         (nullptr),
-        "Mirrored",
-        (App::PropertyType)(App::Prop_None),
-        "Mirror plane"
+        "Mirror",
+        App::Prop_None,
+        "Mirror plane or in-plane axis; defaults to local YZ"
     );
+    ADD_PROPERTY_TYPE(IncludeOriginal, (false), "Mirror", App::Prop_None, "Include the original profiles");
+    MirrorPlane.setScope(App::LinkScope::Global);
 }
 
 short Mirrored::mustExecute() const
 {
-    return inherited::mustExecute() || MirrorPlane.isTouched();
+    return MirrorPlane.isTouched() || IncludeOriginal.isTouched() || inherited::mustExecute();
 }
 
-std::list<gp_Trsf> Mirrored::getTransformations() const
+std::list<gp_Trsf> Mirrored::getTransformations()
 {
-    App::DocumentObject* refObject = MirrorPlane.getValue();
-
-    if (!refObject) {
-        throw Base::ValueError("No mirror plane reference specified");
+    std::list<gp_Trsf> transformations;
+    if (IncludeOriginal.getValue()) {
+        transformations.emplace_back();
     }
-
-    gp_Pnt axbase;
-    gp_Dir axdir;
-
-    /*if (auto plane = dynamic_cast<PartDesign::Plane*>(refObject)) {
-        Base::Vector3d base = plane->getBasePoint();
-        Base::Vector3d dir = plane->getNormal();
-
-        axbase = gp_Pnt(base.x, base.y, base.z);
-        axdir = gp_Dir(dir.x, dir.y, dir.z);
-    }
-    else*/
-    if (auto plane = dynamic_cast<App::Plane*>(refObject)) {
-        Base::Vector3d base = plane->getBasePoint();
-        Base::Vector3d dir = plane->getDirection();
-
-        axbase = gp_Pnt(base.x, base.y, base.z);
-        axdir = gp_Dir(dir.x, dir.y, dir.z);
+    gp_Trsf& mirror = transformations.emplace_back();
+    const auto* object = MirrorPlane.getValue();
+    if (!object) {
+        mirror.SetMirror(gp_Ax2(gp::Origin(), gp::DX()));
     }
     else {
-        // Handle sketch axes / planar faces here if MirrorPlane
-        // is allowed to reference those.
-        throw Base::ValueError("Invalid mirror plane reference");
+        const auto& names = MirrorPlane.getSubValues();
+        if (names.size() > 1) {
+            throw Base::ValueError("Select exactly one mirror reference");
+        }
+        const auto element = names.empty() ? std::string()
+                                           : Data::oldElementName(names.front().c_str());
+        if (freecad_cast<App::Line*>(object) || element.starts_with("Edge") || element == "H_Axis"
+            || element == "V_Axis") {
+            const auto axis = getPatternAxis(MirrorPlane);
+            if (!axis || std::abs(axis->Direction().Z()) > Precision::Angular()
+                || std::abs(axis->Location().Z()) > Precision::Confusion()) {
+                throw Base::ValueError("The mirror axis must be a line in the sketch plane");
+            }
+            mirror.SetMirror(axis->Axis());
+        }
+        else {
+            auto plane = getReferencePlane(MirrorPlane);
+            plane.Transform(
+                Base::convertTo<gp_Trsf>(App::GeoFeature::getGlobalPlacement(this).inverse())
+            );
+            mirror.SetMirror(plane.Position().Ax2());
+        }
     }
-
-    // Transform the mirror plane into this object's local coordinate system.
-    TopLoc_Location invObjLoc = this->getLocation().Inverted();
-    axbase.Transform(invObjLoc.Transformation());
-    axdir.Transform(invObjLoc.Transformation());
-
-    gp_Ax2 mirrorAxis(axbase, axdir);
-
-    std::list<gp_Trsf> transformations;
-
-    // Mirrored instance.
-    gp_Trsf mirror;
-    mirror.SetMirror(mirrorAxis);
-    transformations.push_back(mirror);
-
     return transformations;
 }

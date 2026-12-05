@@ -1,24 +1,24 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
 #pragma once
+
+#include <Mod/Part/App/PolarPatternExtension.h>
 
 #include "FeatureTransformed.h"
 
 namespace Sketcher
 {
 
-class SketcherExport PolarPattern: public Transformed
+class SketcherExport PolarPattern: public Transformed, public Part::PolarPatternExtension
 {
-    typedef Transformed inherited;
-    PROPERTY_HEADER_WITH_OVERRIDE(Sketcher::PolarPattern);
+    PROPERTY_HEADER_WITH_EXTENSIONS(Sketcher::PolarPattern);
 
 public:
     PolarPattern();
 
-    App::PropertyVector Center;
-    App::PropertyAngle Angle;
-    App::PropertyInteger Occurrences;
-
-    short mustExecute() const override;
-    std::list<gp_Trsf> getTransformations() const override;
+protected:
+    std::list<gp_Trsf> getTransformations() override;
+    gp_Ax2 getRotation() const override;
 };
 
 }  // namespace Sketcher

@@ -1,51 +1,50 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
 #pragma once
 
-#include <App/FeaturePython.h>
-#include <App/IndexedName.h>
-#include <App/PropertyFile.h>
-#include <Base/Axis.h>
-#include <Base/Bitmask.h>
 #include <Mod/Part/App/Part2DObject.h>
-#include <Mod/Part/App/PropertyGeometryList.h>
-#include <Mod/Sketcher/App/PropertyConstraintList.h>
-#include <Mod/Sketcher/App/SketchAnalysis.h>
 
-#include "Analyse.h"
-#include "GeoEnum.h"
-#include "GeoList.h"
-#include "GeometryFacade.h"
-#include "Sketch.h"
+#include <Mod/Sketcher/SketcherGlobal.h>
 
-#include "SketchGeometryExtension.h"
-#include "ExternalGeometryExtension.h"
-#include "SketchObject.h"
+class gp_Pln;
 
 namespace Sketcher
 {
 
-using Part::Part2DObject;
-
-class SketcherExport Feature: public SketchObject
+class SketcherExport Feature: public Part::Part2DObject
 {
-    typedef SketchObject inherited;
+    using inherited = Part::Part2DObject;
     PROPERTY_HEADER_WITH_OVERRIDE(Sketcher::Feature);
 
 public:
     Feature();
-    ~Feature() override;
 
-    App::PropertyLink Base;
+    App::PropertyLinkList Originals;
+    App::PropertyBool MakeInternals;
+    Part::PropertyPartShape InternalShape;
 
-    void buildShape2();
-
-    /** @name methods override Feature */
-    //@{
     short mustExecute() const override;
     App::DocumentObjectExecReturn* execute() override;
-    //@}
+    App::ElementNamePair getElementName(const char* name, ElementNameType type = Normal) const override;
+    App::DocumentObject* getSubObject(
+        const char* name,
+        PyObject** pyObject,
+        Base::Matrix4D* matrix,
+        bool transform,
+        int depth
+    ) const override;
+    const char* getViewProviderName() const override
+    {
+        return "SketcherGui::ViewProviderModifier";
+    }
 
 protected:
-    virtual App::DocumentObjectExecReturn* executeModifier();
+    void setupObject() override;
+    virtual bool requiresCoplanarInputs() const;
+    virtual Base::Placement getProfilePlacement(const Part::Part2DObject& first) const;
+    virtual Part::TopoShape makeProfile(const std::vector<Part::TopoShape>& profiles) = 0;
+    static Base::Placement getParentPlacement(const App::DocumentObject* object);
+    static gp_Pln getReferencePlane(const App::PropertyLinkSub& reference);
 };
 
 }  // namespace Sketcher

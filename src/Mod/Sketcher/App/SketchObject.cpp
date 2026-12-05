@@ -534,12 +534,16 @@ Part::TopoShape SketchObject::buildInternals(const Part::TopoShape &edges) const
     if (!MakeInternals.getValue())
         return Part::TopoShape();
 
-    try {
-        // Old sketches keep FaceMakerRing: FaceMakerBuildFace names the internal
-        // faces differently, breaking references from downstream features.
-        const bool legacy = _InternalFaceVersion.getValue() < 2;
+    // Old sketches keep FaceMakerRing to preserve downstream references.
+    return buildProfileInternals(edges, getID(), getDocument()->getStringHasher(),
+                                 _InternalFaceVersion.getValue() < 2);
+}
 
-        Part::TopoShape result(getID(), getDocument()->getStringHasher());
+Part::TopoShape SketchObject::buildProfileInternals(
+    const Part::TopoShape& edges, long id, const App::StringHasherRef& hasher, bool legacy
+) {
+    try {
+        Part::TopoShape result(id, hasher);
         Part::WireJoiner joiner;
         joiner.setTightBound(true);
         joiner.setMergeEdges(true);
@@ -569,7 +573,7 @@ Part::TopoShape SketchObject::buildInternals(const Part::TopoShape &edges) const
         }
 
         // Append open wires (edges not part of any closed face)
-        Part::TopoShape openWires(getID(), getDocument()->getStringHasher());
+        Part::TopoShape openWires(id, hasher);
         joiner.getOpenWires(openWires, "SKF");
 
         if (openWires.isNull()) {

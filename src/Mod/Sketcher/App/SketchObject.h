@@ -938,6 +938,12 @@ public:
     }
 
     static const std::string& internalPrefix();
+    static Part::TopoShape buildProfileInternals(
+        const Part::TopoShape& edges,
+        long id,
+        const App::StringHasherRef& hasher,
+        bool legacy
+    );
     static const char* convertInternalName(const char* name);
 
     std::string convertSubName(const Data::IndexedName&, bool postfix = true) const;
