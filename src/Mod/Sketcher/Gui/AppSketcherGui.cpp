@@ -36,6 +36,7 @@
 #include "SketcherSettings.h"
 #include "SoZoomTranslation.h"
 #include "ViewProviderPython.h"
+#include "ViewProviderModifier.h"
 #include "ViewProviderSketch.h"
 #include "ViewProviderSketchGeometryExtension.h"
 #include "ViewProviderSketchGeometryExtensionPy.h"
@@ -44,6 +45,7 @@
 
 // create the commands
 void CreateSketcherCommands();
+void CreateSketcherModifierCommands();
 void CreateSketcherCommandsCreateGeo();
 void CreateSketcherCommandsConstraints();
 void CreateSketcherCommandsConstraintAccel();
@@ -204,6 +206,7 @@ PyMOD_INIT_FUNC(SketcherGui)
 
     // instantiating the commands
     CreateSketcherCommands();
+    CreateSketcherModifierCommands();
     CreateSketcherCommandsCreateGeo();
     CreateSketcherCommandsConstraints();
     CreateSketcherCommandsAlterGeo();
@@ -223,6 +226,7 @@ PyMOD_INIT_FUNC(SketcherGui)
 
     // init objects
     SketcherGui::ViewProviderSketch::init();
+    SketcherGui::ViewProviderModifier::init();
     SketcherGui::ViewProviderPython::init();
     SketcherGui::ViewProviderCustom::init();
     SketcherGui::ViewProviderCustomPython::init();

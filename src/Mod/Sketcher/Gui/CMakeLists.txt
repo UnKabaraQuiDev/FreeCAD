@@ -81,6 +81,7 @@ SET(SketcherGui_SRCS
     CommandCreateGeo.cpp
     CommandConstraints.h
     CommandConstraints.cpp
+    CommandModifier.cpp
     CommandSketcherTools.h
     CommandSketcherTools.cpp
     CommandSketcherBSpline.cpp
@@ -133,6 +134,8 @@ SET(SketcherGui_SRCS
     EditModeConstraintCoinManager.h
     ViewProviderSketchCoinAttorney.cpp
     ViewProviderSketchCoinAttorney.h
+    ViewProviderModifier.cpp
+    ViewProviderModifier.h
     ViewProviderSketch.cpp
     ViewProviderSketch.h
     DrawSketchHandler.cpp

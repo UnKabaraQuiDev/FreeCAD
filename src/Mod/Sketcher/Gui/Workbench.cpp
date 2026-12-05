@@ -253,6 +253,16 @@ inline void SketcherAddWorkbenchSketchActions(Gui::MenuItem& sketch)
            << "Sketcher_ValidateSketch"
            << "Sketcher_MergeSketches"
            << "Sketcher_MirrorSketch";
+    auto* modifiers = new Gui::MenuItem();
+    modifiers->setCommand("Sketch Modifiers");
+    *modifiers << "Sketcher_FeatureMirror"
+               << "Sketcher_FeatureLinearPattern"
+               << "Sketcher_FeaturePolarPattern"
+               << "Sketcher_FeatureCircularPattern"
+               << "Sketcher_FeaturePathPattern"
+               << "Sketcher_FeaturePointPattern"
+               << "Sketcher_FeatureProject";
+    sketch << modifiers;
 }
 template<>
 inline void SketcherAddWorkbenchSketchActions(Gui::ToolBarItem& sketch)

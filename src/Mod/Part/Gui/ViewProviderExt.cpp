@@ -644,7 +644,17 @@ std::vector<Base::Vector3d> ViewProviderPartExt::getModelPoints(const SoPickedPo
         std::string element = this->getElement(pp->getDetail());
         const auto& shape = getRenderedShape();
 
-        TopoDS_Shape subShape = shape.getSubShape(element.c_str());
+        TopoDS_Shape subShape = shape.getSubShape(element.c_str(), true);
+        if (subShape.IsNull()) {
+            subShape = Part::Feature::getShape(
+                getObject(),
+                Part::ShapeOption::NeedSubElement | Part::ShapeOption::Transform,
+                element.c_str()
+            );
+        }
+        if (subShape.IsNull()) {
+            return {};
+        }
 
         // get the point of the vertex directly
         if (subShape.ShapeType() == TopAbs_VERTEX) {
