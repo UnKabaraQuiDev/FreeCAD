@@ -24,6 +24,8 @@ set(Sketcher_TestScripts
     SketcherTests/TestSketchCarbonCopyReverseMapping.py
     SketcherTests/TestSketchCarbonCopyReverseMapping.FCStd
     SketcherTests/TestSketchInternalFaces.py
+    SketcherTests/TestSketchModifiers.py
+    SketcherTests/TestSketchModifiersGui.py
     SketcherTests/TestSketcherEllipse.py
 )
 
