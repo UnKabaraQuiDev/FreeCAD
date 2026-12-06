@@ -20,6 +20,8 @@ qt_add_resources(SketcherGui_SRCS
 generate_from_py(ViewProviderSketchGeometryExtension)
 
 set(SketcherGui_UIC_SRCS
+    ModifierProfiles.ui
+    ModifierParameters.ui
     TaskSketcherConstraints.ui
     TaskSketcherElements.ui
     SketcherToolDefaultWidget.ui
@@ -134,6 +136,8 @@ SET(SketcherGui_SRCS
     EditModeConstraintCoinManager.h
     ViewProviderSketchCoinAttorney.cpp
     ViewProviderSketchCoinAttorney.h
+    TaskModifier.cpp
+    TaskModifier.h
     ViewProviderModifier.cpp
     ViewProviderModifier.h
     ViewProviderSketch.cpp

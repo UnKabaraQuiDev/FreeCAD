@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
+import math
 import os
 import tempfile
 import unittest
@@ -263,6 +264,61 @@ class TestSketchModifiers(unittest.TestCase):
         self.doc.recompute()
         self.assertTrue(pad.Shape.isValid(), pad.getStatusString())
         self.assertAlmostEqual(pad.Shape.Volume, 10)
+
+    def test_project_curved_face_from_subelements_only(self):
+        cylinder = self.doc.addObject("Part::Cylinder", "Cylinder")
+        cylinder.Height = 5
+        target = self.doc.addObject("Part::DatumPlane", "Target")
+        target.Placement.Base.z = 8
+        self.doc.recompute()
+        face = next(
+            i
+            for i, face in enumerate(cylinder.Shape.Faces, 1)
+            if isinstance(face.Surface, Part.Cylinder)
+        )
+        projection = self.modifier("Project")
+        projection.ProjectPlane = target
+        projection.ProfileSubelements = [(cylinder, [f"Face{face}"])]
+        self.doc.recompute()
+        self.assertNotIn("Invalid", projection.State, projection.getStatusString())
+        self.assertEqual(len(projection.Shape.Edges), 1)
+        self.assertAlmostEqual(projection.Shape.BoundBox.ZMin, 8)
+        self.assertAlmostEqual(projection.Shape.BoundBox.ZMax, 8)
+
+    def test_project_selected_vertical_edge_as_point(self):
+        shape = self.doc.addObject("Part::Feature", "Edge")
+        shape.Shape = Part.makeLine(V(4, 3, 0), V(4, 3, 5))
+        plane = self.doc.addObject("Part::DatumPlane", "Target")
+        projection = self.modifier("Project")
+        projection.ProfileSubelements = [(shape, ["Edge1"])]
+        projection.ProjectPlane = plane
+        self.assert_profile(projection, 0)
+        self.assertEqual(len(projection.Shape.Vertexes), 1)
+        self.assertEqual(projection.Shape.Vertexes[0].Point, V(4, 3, 0))
+
+    def test_selected_face_preserves_hole_and_placement_for_pad(self):
+        body = self.doc.addObject("PartDesign::Body", "Body")
+        source = body.newObject("Sketcher::SketchObject", "Profile")
+        for radius in (3, 1):
+            source.addGeometry(Part.Circle(V(5, 0, 0), V(0, 0, 1), radius))
+        source.MakeInternals = True
+        source.Placement.Base.z = 4
+        self.doc.recompute()
+        ring = next(
+            i for i, face in enumerate(source.InternalShape.Faces, 1) if len(face.Wires) == 2
+        )
+
+        mirror = self.modifier("Mirrored", source, body=body)
+        mirror.ProfileSubelements = [(source, [f"InternalFace{ring}"])]
+        self.assert_profile(mirror, 2)
+        self.assertAlmostEqual(mirror.Shape.BoundBox.ZMin, 4)
+
+        pad = body.newObject("PartDesign::Pad", "Pad")
+        pad.Profile = mirror
+        pad.Length = 2
+        self.doc.recompute()
+        self.assertTrue(pad.Shape.isValid(), pad.getStatusString())
+        self.assertAlmostEqual(pad.Shape.Volume, 16 * math.pi)
 
     def test_restore_and_recompute(self):
         source = self.rectangle()

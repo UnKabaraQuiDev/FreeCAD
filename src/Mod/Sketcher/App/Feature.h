@@ -20,6 +20,7 @@ public:
     Feature();
 
     App::PropertyLinkList Originals;
+    App::PropertyLinkSubList ProfileSubelements;
     App::PropertyBool MakeInternals;
     Part::PropertyPartShape InternalShape;
 
@@ -41,7 +42,7 @@ public:
 protected:
     void setupObject() override;
     virtual bool requiresCoplanarInputs() const;
-    virtual Base::Placement getProfilePlacement(const Part::Part2DObject& first) const;
+    virtual Base::Placement getProfilePlacement(const Part::Feature& first) const;
     virtual Part::TopoShape makeProfile(const std::vector<Part::TopoShape>& profiles) = 0;
     static Base::Placement getParentPlacement(const App::DocumentObject* object);
     static gp_Pln getReferencePlane(const App::PropertyLinkSub& reference);

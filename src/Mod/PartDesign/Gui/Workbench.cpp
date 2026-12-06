@@ -548,5 +548,6 @@ Gui::ToolBarItem* Workbench::setupToolBars() const
           << "PartDesign_PointPattern"
           << "PartDesign_MultiTransform";
 
+    SketcherGui::addSketchModifierToolBar(*root);
     return root;
 }

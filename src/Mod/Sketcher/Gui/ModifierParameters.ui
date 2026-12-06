@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: LGPL-2.1-or-later -->
+<ui version="4.0">
+ <class>ModifierParameters</class>
+ <widget class="QWidget" name="ModifierParameters">
+  <property name="windowTitle"><string>Parameters</string></property>
+  <layout class="QVBoxLayout" name="layout">
+   <item><widget class="QWidget" name="firstParameters" native="true"/></item>
+   <item><widget class="QWidget" name="secondParameters" native="true"/></item>
+   <item><widget class="QLabel" name="referenceValue">
+    <property name="wordWrap"><bool>true</bool></property>
+   </widget></item>
+   <item><widget class="QPushButton" name="useReference">
+    <property name="text"><string>Use selected reference</string></property>
+   </widget></item>
+   <item><widget class="QPushButton" name="clearReference">
+    <property name="text"><string>Clear reference</string></property>
+   </widget></item>
+   <item><widget class="QCheckBox" name="includeOriginal">
+    <property name="text"><string>Include original profiles</string></property>
+   </widget></item>
+   <item><widget class="QLabel" name="status">
+    <property name="wordWrap"><bool>true</bool></property>
+   </widget></item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

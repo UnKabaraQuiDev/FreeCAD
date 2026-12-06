@@ -2,6 +2,8 @@
 
 #include "Feature.h"
 
+#include <algorithm>
+
 #include <BRepAdaptor_Surface.hxx>
 #include <BRepBndLib.hxx>
 #include <Bnd_Box.hxx>
@@ -49,11 +51,68 @@ void checkPlanar(const Part::TopoShape& shape)
     }
 }
 
+Part::TopoShape getProfileShape(
+    const Part::Feature& profile,
+    const std::vector<std::string>& names,
+    bool keepFaces
+)
+{
+    if (names.empty()) {
+        const auto& shape = profile.Shape.getShape();
+        return shape.isNull() ? shape : shape.located(TopLoc_Location());
+    }
+
+    std::vector<Part::TopoShape> components;
+    std::vector<Part::TopoShape> edges;
+    for (const auto& name : names) {
+        const auto shape
+            = Part::Feature::getTopoShape(&profile, Part::ShapeOption::NeedSubElement, name.c_str());
+        if (shape.isNull()) {
+            throw Base::ValueError("A selected sketch subelement is missing");
+        }
+        switch (shape.shapeType()) {
+            case TopAbs_FACE: {
+                if (keepFaces) {
+                    components.push_back(shape);
+                    break;
+                }
+                const auto wires = shape.getSubTopoShapes(TopAbs_WIRE);
+                components.insert(components.end(), wires.begin(), wires.end());
+                break;
+            }
+            case TopAbs_EDGE:
+                edges.push_back(shape);
+                break;
+            case TopAbs_WIRE:
+            case TopAbs_VERTEX:
+                components.push_back(shape);
+                break;
+            default:
+                throw Base::ValueError("Select sketch faces, wires, edges, or vertices");
+        }
+    }
+
+    const auto hasher = profile.getDocument()->getStringHasher();
+    if (!edges.empty()) {
+        components.push_back(Part::TopoShape(profile.getID(), hasher).makeElementWires(edges));
+    }
+    Part::TopoShape result(profile.getID(), hasher);
+    result.makeElementCompound(components);
+    return result;
+}
+
 }  // namespace
 
 Feature::Feature()
 {
     ADD_PROPERTY_TYPE(Originals, (nullptr), "Modifier", App::Prop_None, "Input planar profiles");
+    ADD_PROPERTY_TYPE(
+        ProfileSubelements,
+        (nullptr),
+        "Modifier",
+        App::Prop_None,
+        "Selected faces, wires, edges, or vertices of the input profiles"
+    );
     ADD_PROPERTY_TYPE(
         MakeInternals,
         (true),
@@ -70,6 +129,7 @@ Feature::Feature()
     );
     registerElementCache(SketchObject::internalPrefix(), &InternalShape);
     Originals.setScope(App::LinkScope::Global);
+    ProfileSubelements.setScope(App::LinkScope::Global);
     Placement.setStatus(App::Property::ReadOnly, true);
 }
 
@@ -84,7 +144,8 @@ void Feature::setupObject()
 
 short Feature::mustExecute() const
 {
-    return Originals.isTouched() || MakeInternals.isTouched() || inherited::mustExecute();
+    return Originals.isTouched() || ProfileSubelements.isTouched() || MakeInternals.isTouched()
+        || inherited::mustExecute();
 }
 
 bool Feature::requiresCoplanarInputs() const
@@ -92,7 +153,7 @@ bool Feature::requiresCoplanarInputs() const
     return true;
 }
 
-Base::Placement Feature::getProfilePlacement(const Part::Part2DObject& first) const
+Base::Placement Feature::getProfilePlacement(const Part::Feature& first) const
 {
     return App::GeoFeature::getGlobalPlacement(&first);
 }
@@ -101,12 +162,19 @@ App::DocumentObjectExecReturn* Feature::execute()
 {
     const auto previousPlacement = Placement.getValue();
     try {
-        const auto& originals = Originals.getValues();
+        auto originals = Originals.getValues();
+        const auto& sectionObjects = ProfileSubelements.getValues();
+        const auto sectionNames = ProfileSubelements.getSubValues(true);
+        for (auto* object : sectionObjects) {
+            if (!std::ranges::contains(originals, object)) {
+                originals.push_back(object);
+            }
+        }
         if (originals.empty()) {
             throw Base::ValueError("A sketch modifier requires at least one input profile");
         }
 
-        const auto* first = freecad_cast<Part::Part2DObject*>(originals.front());
+        const auto* first = freecad_cast<Part::Feature*>(originals.front());
         if (!first) {
             throw Base::TypeError("Sketch modifier inputs must be Sketches or Part2DObjects");
         }
@@ -127,7 +195,7 @@ App::DocumentObjectExecReturn* Feature::execute()
 
         std::vector<Part::TopoShape> profiles;
         for (const auto* object : originals) {
-            const auto* profile = freecad_cast<Part::Part2DObject*>(object);
+            const auto* profile = freecad_cast<Part::Feature*>(object);
             if (!profile) {
                 throw Base::TypeError("Sketch modifier inputs must be Sketches or Part2DObjects");
             }
@@ -137,12 +205,23 @@ App::DocumentObjectExecReturn* Feature::execute()
                 throw Base::ValueError("Sketch modifier inputs must be coplanar");
             }
 
-            Part::TopoShape shape = profile->Shape.getShape();
+            std::vector<std::string> names;
+            for (std::size_t i = 0; i < sectionObjects.size(); ++i) {
+                if (sectionObjects[i] == object && !sectionNames[i].empty()) {
+                    names.push_back(sectionNames[i]);
+                }
+            }
+            if (!profile->isDerivedFrom<Part::Part2DObject>()
+                && (requiresCoplanarInputs() || names.empty())) {
+                throw Base::TypeError("Select planar profiles or, for projection, shape subelements");
+            }
+            Part::TopoShape shape = getProfileShape(*profile, names, !requiresCoplanarInputs());
             if (shape.isNull()) {
                 continue;
             }
-            shape = shape.located(TopLoc_Location());
-            checkPlanar(shape);
+            if (requiresCoplanarInputs() || names.empty()) {
+                checkPlanar(shape);
+            }
             shape.move(Base::convertTo<gp_Trsf>(relative));
             profiles.push_back(std::move(shape));
         }

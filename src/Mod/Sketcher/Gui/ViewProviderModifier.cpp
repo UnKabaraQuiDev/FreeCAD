@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "ViewProviderModifier.h"
+#include "TaskModifier.h"
+
+#include <Gui/Control.h>
+#include <Gui/Document.h>
 
 #include <App/Datums.h>
 #include <App/ElementNamingUtils.h>
@@ -12,6 +16,41 @@
 using namespace SketcherGui;
 
 PROPERTY_SOURCE(SketcherGui::ViewProviderModifier, PartGui::ViewProvider2DObject)
+
+bool ViewProviderModifier::doubleClicked()
+{
+    startDefaultEditMode();
+    return true;
+}
+
+void ViewProviderModifier::setupContextMenu(QMenu* menu, QObject* receiver, const char* member)
+{
+    addDefaultAction(menu, QObject::tr("Edit sketch modifier"));
+    inherited::setupContextMenu(menu, receiver, member);
+}
+
+bool ViewProviderModifier::setEdit(int mode)
+{
+    if (mode != Default) {
+        return inherited::setEdit(mode);
+    }
+    auto* doc = getDocument()->getDocument();
+    if (Gui::Control().activeDialog(doc)) {
+        return false;
+    }
+    Gui::Control().showDialog(createModifierDialog(*this), doc);
+    return true;
+}
+
+void ViewProviderModifier::unsetEdit(int mode)
+{
+    if (mode == Default) {
+        Gui::Control().closeDialog(getDocument()->getDocument());
+    }
+    else {
+        inherited::unsetEdit(mode);
+    }
+}
 
 std::vector<App::DocumentObject*> ViewProviderModifier::claimChildren() const
 {

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: LGPL-2.1-or-later -->
+<ui version="4.0">
+ <class>ModifierProfiles</class>
+ <widget class="QWidget" name="ModifierProfiles">
+  <property name="windowTitle"><string>Profiles</string></property>
+  <layout class="QVBoxLayout" name="layout">
+   <item><widget class="QListWidget" name="profiles"/></item>
+   <item><widget class="QPushButton" name="useSelection">
+    <property name="text"><string>Use current selection</string></property>
+   </widget></item>
+   <item><widget class="QCheckBox" name="makeInternals">
+    <property name="text"><string>Make internals</string></property>
+   </widget></item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

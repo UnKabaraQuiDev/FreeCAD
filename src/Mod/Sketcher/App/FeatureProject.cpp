@@ -2,6 +2,7 @@
 
 #include "FeatureProject.h"
 
+#include <BRepAdaptor_Curve.hxx>
 #include <BRepBuilderAPI_MakeEdge.hxx>
 #include <BRepBuilderAPI_MakeVertex.hxx>
 #include <BRep_Tool.hxx>
@@ -21,6 +22,7 @@
 #include <App/Document.h>
 #include <Mod/Part/App/Tools.h>
 #include <Mod/Part/App/TopoShapeMapper.h>
+#include <Mod/Part/App/WireJoiner.h>
 
 using namespace Sketcher;
 
@@ -42,7 +44,7 @@ bool Project::requiresCoplanarInputs() const
     return false;
 }
 
-Base::Placement Project::getProfilePlacement(const Part::Part2DObject&) const
+Base::Placement Project::getProfilePlacement(const Part::Feature&) const
 {
     const gp_Ax3 target = getReferencePlane(ProjectPlane).Position();
     gp_Trsf toLocal;
@@ -55,12 +57,34 @@ Part::TopoShape Project::makeProfile(const std::vector<Part::TopoShape>& profile
     const Handle(Geom_Plane) xy = new Geom_Plane(gp::XOY());
     const auto hasher = getDocument()->getStringHasher();
     std::vector<Part::TopoShape> edges;
+    std::vector<Part::TopoShape> boundaries;
     std::vector<Part::TopoShape> components;
     for (const auto& profile : profiles) {
+        const bool faceBoundary = profile.hasSubShape(TopAbs_FACE);
         for (const auto& edge : profile.getSubTopoShapes(TopAbs_EDGE)) {
+            const auto& sourceEdge = TopoDS::Edge(edge.getShape());
+            if (faceBoundary && BRep_Tool::Degenerated(sourceEdge)) {
+                continue;
+            }
+            if (faceBoundary || ProfileSubelements.getSize() > 0) {
+                BRepAdaptor_Curve adaptor(sourceEdge);
+                if (adaptor.GetType() == GeomAbs_Line
+                    && adaptor.Line().Direction().IsParallel(gp::DZ(), Precision::Angular())) {
+                    if (!faceBoundary) {
+                        auto point = adaptor.Value(adaptor.FirstParameter());
+                        point.SetZ(0);
+                        const auto projected = BRepBuilderAPI_MakeVertex(point).Vertex();
+                        Part::ShapeMapper mapper;
+                        mapper.insert(Part::MappingStatus::Generated, sourceEdge, projected);
+                        components.emplace_back(getID(), hasher)
+                            .makeShapeWithElementMap(projected, mapper, {edge}, "SketchProject");
+                    }
+                    continue;
+                }
+            }
             double first;
             double last;
-            auto curve = BRep_Tool::Curve(TopoDS::Edge(edge.getShape()), first, last);
+            auto curve = BRep_Tool::Curve(sourceEdge, first, last);
             if (curve.IsNull()) {
                 throw Base::ValueError("The input contains an edge without a curve");
             }
@@ -87,11 +111,12 @@ Part::TopoShape Project::makeProfile(const std::vector<Part::TopoShape>& profile
             TopoDS_Vertex sourceEnd;
             TopoDS_Vertex projectedStart;
             TopoDS_Vertex projectedEnd;
-            TopExp::Vertices(TopoDS::Edge(edge.getShape()), sourceStart, sourceEnd, true);
+            TopExp::Vertices(sourceEdge, sourceStart, sourceEnd, true);
             TopExp::Vertices(shape, projectedStart, projectedEnd, true);
             mapper.insert(Part::MappingStatus::Modified, sourceStart, projectedStart);
             mapper.insert(Part::MappingStatus::Modified, sourceEnd, projectedEnd);
-            edges.emplace_back(getID(), hasher)
+            auto& targetEdges = faceBoundary ? boundaries : edges;
+            targetEdges.emplace_back(getID(), hasher)
                 .makeShapeWithElementMap(shape, mapper, {edge}, "SketchProject");
         }
         for (TopExp_Explorer vertices(profile.getShape(), TopAbs_VERTEX, TopAbs_EDGE);
@@ -106,6 +131,20 @@ Part::TopoShape Project::makeProfile(const std::vector<Part::TopoShape>& profile
             mapper.insert(Part::MappingStatus::Modified, vertex, projected);
             components.emplace_back(getID(), hasher)
                 .makeShapeWithElementMap(projected, mapper, {source}, "SketchProject");
+        }
+    }
+    if (!boundaries.empty()) {
+        Part::WireJoiner joiner;
+        joiner.setTightBound(true);
+        joiner.setMergeEdges(true);
+        joiner.addShape(boundaries);
+        Part::TopoShape closed(getID(), hasher);
+        Part::TopoShape open(getID(), hasher);
+        if (joiner.getResultWires(closed) && !closed.isNull()) {
+            components.push_back(std::move(closed));
+        }
+        if (joiner.getOpenWires(open) && !open.isNull()) {
+            components.push_back(std::move(open));
         }
     }
     if (!edges.empty()) {

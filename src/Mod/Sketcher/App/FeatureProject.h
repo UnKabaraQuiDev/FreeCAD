@@ -21,7 +21,7 @@ public:
 
 protected:
     bool requiresCoplanarInputs() const override;
-    Base::Placement getProfilePlacement(const Part::Part2DObject& first) const override;
+    Base::Placement getProfilePlacement(const Part::Feature& first) const override;
     Part::TopoShape makeProfile(const std::vector<Part::TopoShape>& profiles) override;
 };
 

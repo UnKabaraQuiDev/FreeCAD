@@ -60,6 +60,7 @@ SketcherGuiExport void addSketcherWorkbenchTools(Gui::MenuItem& consaccel);
 SketcherGuiExport void addSketcherWorkbenchBSplines(Gui::MenuItem& bspline);
 SketcherGuiExport void addSketcherWorkbenchVisual(Gui::MenuItem& visual);
 
+SketcherGuiExport void addSketchModifierToolBar(Gui::ToolBarItem& root);
 SketcherGuiExport void addSketcherWorkbenchSketchActions(Gui::ToolBarItem& sketch);
 SketcherGuiExport void addSketcherWorkbenchSketchEditModeActions(Gui::ToolBarItem& sketch);
 SketcherGuiExport void addSketcherWorkbenchGeometries(Gui::ToolBarItem& geom);

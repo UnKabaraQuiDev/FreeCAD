@@ -107,6 +107,7 @@ Gui::ToolBarItem* Workbench::setupToolBars() const
     Gui::ToolBarItem* sketcher = new Gui::ToolBarItem(root);
     sketcher->setCommand("Sketcher");
     addSketcherWorkbenchSketchActions(*sketcher);
+    addSketchModifierToolBar(*root);
 
     Gui::ToolBarItem* sketcherEditMode
         = new Gui::ToolBarItem(root, Gui::ToolBarItem::DefaultVisibility::Unavailable);
@@ -241,6 +242,25 @@ namespace SketcherGui
 {
 
 template<typename T>
+void addSketchModifierActions(T& modifiers)
+{
+    modifiers << "Sketcher_FeatureMirror"
+              << "Sketcher_FeatureLinearPattern"
+              << "Sketcher_FeaturePolarPattern"
+              << "Sketcher_FeatureCircularPattern"
+              << "Sketcher_FeaturePathPattern"
+              << "Sketcher_FeaturePointPattern"
+              << "Sketcher_FeatureProject";
+}
+
+void addSketchModifierToolBar(Gui::ToolBarItem& root)
+{
+    auto* modifiers = new Gui::ToolBarItem(&root);
+    modifiers->setCommand(QT_TRANSLATE_NOOP("Workbench", "Sketch Modifiers"));
+    addSketchModifierActions(*modifiers);
+}
+
+template<typename T>
 void SketcherAddWorkbenchSketchActions(T& sketch);
 
 template<>
@@ -255,13 +275,7 @@ inline void SketcherAddWorkbenchSketchActions(Gui::MenuItem& sketch)
            << "Sketcher_MirrorSketch";
     auto* modifiers = new Gui::MenuItem();
     modifiers->setCommand("Sketch Modifiers");
-    *modifiers << "Sketcher_FeatureMirror"
-               << "Sketcher_FeatureLinearPattern"
-               << "Sketcher_FeaturePolarPattern"
-               << "Sketcher_FeatureCircularPattern"
-               << "Sketcher_FeaturePathPattern"
-               << "Sketcher_FeaturePointPattern"
-               << "Sketcher_FeatureProject";
+    addSketchModifierActions(*modifiers);
     sketch << modifiers;
 }
 template<>
